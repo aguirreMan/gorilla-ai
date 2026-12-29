@@ -8,7 +8,6 @@ interface RateLimitEntry {
     resetTime: number
 }
 
-
 interface RateLimitResponse {
     success: boolean
     limit: number
@@ -16,8 +15,11 @@ interface RateLimitResponse {
     resetTime: number
 }
 
+interface RateLimiter {
+    limit(key: string): Promise<RateLimitResponse>
+}
 
-function rateLimitTracker(config: RateLimitConfig) {
+export function rateLimitTracker(config: RateLimitConfig): RateLimiter {
     const { limit: maxRequests, resetInterval } = config
     //validate max rquests and reset interval
 
@@ -31,9 +33,31 @@ function rateLimitTracker(config: RateLimitConfig) {
 
     const storage = new Map<string, RateLimitEntry>()
 
+    //cleanup functionality to remove expired entries from the storage
+    const cleanupInterval = 10 * 60 * 1000
+    let lastCleanup = Date.now()
+
+    function cleanup(now: number): void {
+        if (now - lastCleanup < cleanupInterval) {
+            return
+        }
+
+        for (const [key, entry] of storage) {
+            if (now >= entry.resetTime) {
+                storage.delete(key)
+            }
+        }
+
+        lastCleanup = now
+    }
+
+
     return {
         async limit(key: string): Promise<RateLimitResponse> {
             const now = Date.now()
+
+            cleanup(now)
+
             const entry = storage.get(key)
 
             // 1. Handle new or expired entries
