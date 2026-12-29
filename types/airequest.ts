@@ -1,4 +1,4 @@
-export interface OpenRouterRequest {
+export interface AiChatRequest {
   conversationId: string
   model: string
   messages: { role: string; content: string }[]

@@ -1,23 +1,22 @@
 import { supabaseServer } from '@/lib/supabase/supabaseServer'
 import { NextRequest } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import type { OpenRouterRequest, StreamingChunk } from '@/types/openrouter'
-import { chatGenerationRateLimiting } from '@/lib/upstash/chatLimit'
+import type { AiChatRequest, StreamingChunk } from '@/types/airequest'
+import { chatGenerationRateLimiting } from '@/lib/rate-limiting/chat-limit'
 import { saveChatHistory, saveChatMessage } from '@/lib/supabase-chat/saveChatHistory'
 import { GORILLA_SYSTEM_PROMPT } from '@/lib/prompts/gorilla'
 
 
-function isChatRequestValid(body: unknown): body is OpenRouterRequest {
+function isChatRequestValid(body: unknown): body is AiChatRequest {
   if (typeof body !== 'object' || body === null) {
     return false
   }
 
-  const { model, messages, conversationId } = body as Record<string, unknown>
+  const { messages, conversationId } = body as Record<string, unknown>
 
   const isValidConversationId =
     typeof conversationId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversationId)
 
-  const isValidModel = typeof model === 'string' && model.trim().length > 0
 
   if (!Array.isArray(messages) || messages.length === 0) return false
 
@@ -38,7 +37,6 @@ function isChatRequestValid(body: unknown): body is OpenRouterRequest {
 
   return (
     isValidConversationId &&
-    isValidModel &&
     allMessagesValid &&
     lastMessageIsValidUserMessage
   )

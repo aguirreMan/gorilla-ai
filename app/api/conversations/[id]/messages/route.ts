@@ -3,13 +3,11 @@ import { NextResponse, NextRequest } from 'next/server'
 import { supabaseServer } from '@/lib/supabase/supabaseServer'
 
 interface Message {
-  role: string
+  role: 'user' | 'assistant'
   content: string
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-
-  console.log('GET messages route reached')
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
